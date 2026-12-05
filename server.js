@@ -121,6 +121,9 @@ on('POST', '/api/login', ({ body, res, req }) => {
   const email = str(body.email, 120, 'Email').toLowerCase();
   const u = one('SELECT * FROM users WHERE email=?', email);
   const pw = String(body.password || '');
+  // The demo database starts over on every restart, so sign-ups vanish. Say so instead of blaming the password.
+  // Only in demo mode: in real use, revealing whether an email has an account helps attackers.
+  if (!u && L.DEMO) throw new HttpError(401, 'No account with that email. The demo starts fresh whenever the server restarts, so accounts made earlier are cleared. Tap Join to sign up again.');
   if (!u || !crypto.timingSafeEqual(Buffer.from(hashPw(pw, u.salt), 'hex'), Buffer.from(u.pass_hash, 'hex'))) {
     throw new HttpError(401, 'Email or password is wrong');
   }

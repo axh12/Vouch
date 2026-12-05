@@ -51,7 +51,12 @@ after(async () => {
 
 test('rejects wrong password and unverified sign-ups', async () => {
   const c = client();
-  assert.equal((await c.call('POST', '/login', { email: 'ananya@vouch.demo', password: 'nope' })).status, 401);
+  const wrongPw = await c.call('POST', '/login', { email: 'ananya@vouch.demo', password: 'nope' });
+  assert.equal(wrongPw.status, 401);
+  assert.equal(wrongPw.data.error, 'Email or password is wrong');
+  const gone = await c.call('POST', '/login', { email: 'made-before-a-restart@test.com', password: 'whatever' });
+  assert.equal(gone.status, 401);
+  assert.match(gone.data.error, /No account with that email.*Join/, 'demo mode explains that earlier sign-ups are cleared');
   const bad = await c.call('POST', '/signup', { email: 'x@y.com', password: 'secret1', name: 'X', elitmus_id: '12345', consent: true });
   assert.equal(bad.status, 400);
   const noConsent = await c.call('POST', '/signup', { email: 'x@y.com', password: 'secret1', name: 'X', elitmus_id: 'EL20231234' });

@@ -6,7 +6,7 @@ The dating app where turning up is what counts.
 
 **Live demo:** [vouch-54e2.onrender.com](https://vouch-54e2.onrender.com) · **Product reasoning:** [PRODUCT.md](PRODUCT.md)
 
-> The demo runs on Render's free tier, which sleeps when idle: the first load can take 30–60 seconds while it wakes up. After that it's fast.
+> The demo runs on Render's free tier, which sleeps when idle: the first load can take 30–60 seconds while it wakes up. After that it's fast. Each restart also starts the demo data fresh, so accounts you create there are cleared; the test accounts below are always available.
 
 ![Tests](https://github.com/axh12/Vouch/actions/workflows/test.yml/badge.svg)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933)
