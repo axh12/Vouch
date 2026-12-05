@@ -83,6 +83,8 @@ You can also sign up with any eLitmus ID in the test format `EL` + 8 digits (e.g
 
 **Demo mode** (on by default; `DEMO_MODE=false` turns it off) shows venue check-in codes and work-email OTPs on screen and allows check-in at any time. Payments are always simulated.
 
+In demo mode the background members you get matched with **play along**, so one person can try a whole intro alone: they answer each round, say yes at the reveal, reply once in chat, accept and pledge for the meet you plan, and check in and give feedback after you do. They never act for the evaluator accounts above or for real sign-ups. `DEMO_AUTOPILOT=false` turns this off. The shared demo accounts also can't be deleted in demo mode, so the next evaluator still has them.
+
 ## Deploy free on Render
 
 1. Push this folder to a GitHub repository.
@@ -107,7 +109,7 @@ docs/screenshots/  images used in this README
 
 ## Tests
 
-`npm test` starts the real server on a throwaway database and checks: sign-up and login validation, identity hidden before reveal, earned-slot limits, no-show compensation, blind pass (the other person's choice is never sent), a full intro → rounds → reveal → experience meet → check-in → settlement, and account deletion.
+`npm test` starts the real server on a throwaway database and checks: sign-up and login validation, identity hidden before reveal, earned-slot limits, no-show compensation, blind pass (the other person's choice is never sent), a full intro → rounds → reveal → experience meet → check-in → settlement, the same intro played solo against a background member, protection of the shared demo accounts, and account deletion.
 
 ## Security notes
 

@@ -1,11 +1,12 @@
 const { one, all, run, tx } = require('./db');
-const { QUESTIONS, contentFor, alias, rankAgreement } = require('./content');
+const { QUESTIONS, contentFor, alias, rankAgreement, promptReply } = require('./content');
 
 const PLAN_DAYS = 7;            // after reveal, 7 days to plan a real meet
 const PLEDGE = 149;             // show-up pledge, refundable
 const NOSHOW_FEE = 30;          // platform keeps this from a forfeited pledge
 const EXPERIENCE_SHARE = 0.2;   // platform commission on date experiences for two
 const DEMO = process.env.DEMO_MODE !== 'false';
+const AUTOPILOT = DEMO && process.env.DEMO_AUTOPILOT !== 'false'; // see "Demo autopilot" below
 
 const nowIso = () => new Date().toISOString();
 const addDays = (d) => new Date(Date.now() + d * 864e5).toISOString();
@@ -248,8 +249,120 @@ function settleMeet(meetId) {
   });
 }
 
+// ---------- Steps shared by the API routes and the demo autopilot ----------
+function saveAnswer(d, uid, round, ans) {
+  run('INSERT INTO intro_answers (intro_id,user_id,round,answer) VALUES (?,?,?,?)', d.id, uid, round, JSON.stringify(ans));
+  if (currentRound(d) === 4) run(`UPDATE intros SET status='reveal' WHERE id=?`, d.id);
+}
+
+function chooseReveal(d, uid, choice) {
+  tx(() => {
+    run('INSERT OR REPLACE INTO reveal_choices (intro_id,user_id,choice) VALUES (?,?,?)', d.id, uid, choice);
+    const cs = all('SELECT * FROM reveal_choices WHERE intro_id=?', d.id);
+    // Blind pass: the intro simply ends as "not a match". Nobody learns who passed.
+    if (choice === 'no') run(`UPDATE intros SET status='closed', closed_reason='not_mutual' WHERE id=?`, d.id);
+    else if (cs.length === 2 && cs.every((c) => c.choice === 'yes')) {
+      run(`UPDATE intros SET status='open', revealed_at=datetime('now'), plan_deadline=? WHERE id=?`, addDays(PLAN_DAYS), d.id);
+    }
+  });
+}
+
+function payPledge(m, uid) {
+  tx(() => {
+    // Production: Razorpay order + capture into an escrow/nodal account. Here: test-mode ledger entry.
+    run('UPDATE meet_parts SET paid=1 WHERE meet_id=? AND user_id=?', m.id, uid);
+    run(`INSERT INTO ledger (user_id,kind,amount,platform,ref) VALUES (?,?,?,0,?)`, uid, 'pledge_hold', -m.pledge, `meet:${m.id}`);
+    // Each person pays half of the experience (if any). It goes to the venue; Vouch keeps a commission.
+    const half = halfPrice(m);
+    if (half) run(`INSERT INTO ledger (user_id,kind,amount,platform,ref) VALUES (?,?,?,?,?)`, uid, 'experience', -half, Math.round(half * EXPERIENCE_SHARE), `meet:${m.id}`);
+    const paid = one('SELECT COUNT(*) c FROM meet_parts WHERE meet_id=? AND paid=1', m.id).c;
+    if (paid === 2) run(`UPDATE meets SET status='confirmed' WHERE id=?`, m.id);
+  });
+}
+
+function recordSignal(m, uid, signal) {
+  run('UPDATE meet_parts SET signal=? WHERE meet_id=? AND user_id=?', signal, m.id, uid);
+  const parts = all('SELECT * FROM meet_parts WHERE meet_id=?', m.id);
+  if (parts.every((x) => x.checked_in && x.signal)) settleMeet(m.id);
+}
+
+// ---------- Demo autopilot ----------
+// Evaluators usually test alone, but every step of an intro needs the other person. In demo mode the
+// background members of the seed pool play along: they answer each round, say yes at the reveal, reply
+// once in chat, accept and pledge for the meet you propose, and check in and give feedback after you do.
+// The evaluator accounts, the scripted demo stories and real sign-ups are never played for.
+const EVALUATOR_ACCOUNTS = new Set(['ananya', 'karthik', 'rohan', 'priya', 'admin'].map((n) => `${n}@vouch.demo`));
+function isAutopilot(u) {
+  return !!(AUTOPILOT && u && /@vouch\.demo$/i.test(u.email) && !u.is_admin && !u.demo_story && !EVALUATOR_ACCOUNTS.has(u.email.toLowerCase()));
+}
+
+function shuffled(n) {
+  const a = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const coinFlips = () => Array.from({ length: 5 }, () => (Math.random() < 0.5 ? 0 : 1));
+
+// Makes every move the background member owes in this intro, then returns the fresh intro row.
+// viewerId is never played for, even if it is a pool account someone logged in to.
+function autopilot(d, viewerId) {
+  if (!AUTOPILOT || !d) return d;
+  const botId = d.a_id === viewerId ? d.b_id : d.b_id === viewerId ? d.a_id : null;
+  if (!botId || !isAutopilot(one('SELECT * FROM users WHERE id=?', botId))) return d;
+  const humanId = viewerId;
+  for (let step = 0; step < 8; step++) { // each pass makes at most one move; stop once nothing is owed
+    d = one('SELECT * FROM intros WHERE id=?', d.id);
+    if (!playOneMove(d, botId, humanId)) break;
+  }
+  return one('SELECT * FROM intros WHERE id=?', d.id);
+}
+
+function playOneMove(d, botId, humanId) {
+  if (d.status === 'rounds') {
+    const round = currentRound(d);
+    if (round > 3 || one('SELECT 1 FROM intro_answers WHERE intro_id=? AND user_id=? AND round=?', d.id, botId, round)) return false;
+    const ans = round === 1 ? { order: shuffled(5) }
+      : round === 2 ? { text: promptReply(d.content_seed, botId) }
+        : { picks: coinFlips(), guesses: coinFlips() };
+    saveAnswer(d, botId, round, ans);
+    return true;
+  }
+  if (d.status === 'reveal') {
+    if (one('SELECT 1 FROM reveal_choices WHERE intro_id=? AND user_id=?', d.id, botId)) return false;
+    chooseReveal(d, botId, 'yes');
+    return true;
+  }
+  if (d.status !== 'open') return false;
+  d = checkExpiry(d);
+  if (d.status !== 'open') return false;
+  // One friendly reply, nudging towards the next step.
+  if (one('SELECT 1 FROM messages WHERE intro_id=? AND sender_id=?', d.id, humanId) && !one('SELECT 1 FROM messages WHERE intro_id=? AND sender_id=?', d.id, botId)) {
+    run('INSERT INTO messages (intro_id,sender_id,body) VALUES (?,?,?)', d.id, botId, 'Hey! Loved your answers. Want to pick a place and plan a meet this week?');
+    return true;
+  }
+  const m = one(`SELECT * FROM meets WHERE intro_id=? AND status IN ('proposed','pledging','confirmed') ORDER BY id DESC LIMIT 1`, d.id);
+  if (!m) return false;
+  if (m.status === 'proposed') {
+    if (m.proposer_id === botId) return false;
+    run(`UPDATE meets SET status='pledging' WHERE id=?`, m.id);
+    return true;
+  }
+  const me = one('SELECT * FROM meet_parts WHERE meet_id=? AND user_id=?', m.id, botId);
+  const them = one('SELECT * FROM meet_parts WHERE meet_id=? AND user_id=?', m.id, humanId);
+  if (m.status === 'pledging') {
+    if (me.paid) return false;
+    payPledge(m, botId);
+    return true;
+  }
+  // confirmed: follow the evaluator's lead so they decide when the meet "happens"
+  if (them.checked_in && !me.checked_in) { run('UPDATE meet_parts SET checked_in=1 WHERE meet_id=? AND user_id=?', m.id, botId); return true; }
+  if (them.signal && me.checked_in && !me.signal) { recordSignal(m, botId, 'again'); return true; }
+  return false;
+}
+
 module.exports = {
   PLAN_DAYS, PLEDGE, NOSHOW_FEE, EXPERIENCE_SHARE, DEMO,
   nowIso, addDays, parse, age, blocked, activeCount, slotsFor, compatibility, findMatch, createIntro,
   currentRound, checkExpiry, introView, meetView, halfPrice, settleMeet, reliability,
+  saveAnswer, chooseReveal, payPledge, recordSignal, isAutopilot, autopilot,
 };

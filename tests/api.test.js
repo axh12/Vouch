@@ -1,5 +1,7 @@
 // End-to-end API tests. Run with: npm test
 // Starts the real server on a throwaway database, then walks a full intro lifecycle.
+// Most tests play both people by hand, so that server runs with the demo autopilot off; a second server
+// with it on checks that an evaluator can finish a whole intro alone.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -9,13 +11,14 @@ const path = require('node:path');
 
 const PORT = 3900 + Math.floor(Math.random() * 90);
 const BASE = `http://localhost:${PORT}/api`;
+const SOLO_BASE = `http://localhost:${PORT + 100}/api`; // autopilot on
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vouch-test-'));
-let server;
+const servers = [];
 
-function client() {
+function client(base = BASE) {
   let cookie = '';
   const call = async (method, p, body) => {
-    const r = await fetch(BASE + p, {
+    const r = await fetch(base + p, {
       method, headers: { 'content-type': 'application/json', cookie },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -28,20 +31,21 @@ function client() {
   return { call, ok, login: (email) => ok('POST', '/login', { email, password: 'vouch123' }) };
 }
 
-before(async () => {
-  server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: { ...process.env, PORT, DB_PATH: path.join(dir, 'test.db'), DEMO_MODE: 'true', LOGIN_LIMIT: '1000' }, stdio: 'ignore',
+async function startServer(port, db, autopilot) {
+  const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    env: { ...process.env, PORT: port, DB_PATH: path.join(dir, db), DEMO_MODE: 'true', DEMO_AUTOPILOT: autopilot, LOGIN_LIMIT: '1000' }, stdio: 'ignore',
   });
+  servers.push(server);
   for (let i = 0; i < 50; i++) {
-    try { await fetch(BASE + '/config'); return; } catch { await new Promise((r) => setTimeout(r, 100)); }
+    try { await fetch(`http://localhost:${port}/api/config`); return; } catch { await new Promise((r) => setTimeout(r, 100)); }
   }
   throw new Error('server did not start');
-});
+}
+before(() => Promise.all([startServer(PORT, 'test.db', 'false'), startServer(PORT + 100, 'solo.db', 'true')]));
 after(async () => {
-  // Wait for the server to exit before deleting: Windows won't remove a database file that is still open.
-  if (server.exitCode === null && server.signalCode === null) {
-    await new Promise((resolve) => { server.once('exit', resolve); server.kill(); });
-  }
+  // Wait for the servers to exit before deleting: Windows won't remove a database file that is still open.
+  await Promise.all(servers.map((s) => (s.exitCode !== null || s.signalCode !== null) ? null
+    : new Promise((resolve) => { s.once('exit', resolve); s.kill(); })));
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
@@ -148,6 +152,56 @@ test('full lifecycle: match → rank / answer / read → reveal → experience m
   const net = (await p.ok('GET', '/me/export')).payments.reduce((s2, y) => s2 + y.amount, 0);
   assert.equal(net, -Math.round(x.price / 2), 'pledge returned; only half the experience was spent');
   assert.equal((await p.ok('GET', '/home')).slots.slots, 2, 'first vouched meet earns a second slot');
+});
+
+test('demo autopilot: an evaluator can finish a whole intro alone', async () => {
+  const p = client(SOLO_BASE); await p.login('priya@vouch.demo');
+  const m = await p.ok('POST', '/intros/request');
+  assert.equal(m.matched, true);
+  const url = `/intros/${m.id}`;
+
+  let view = await p.ok('GET', url);
+  assert.equal(view.rounds[0].theirs, null, 'their ranking stays hidden until Priya answers');
+  view = await p.ok('POST', `${url}/answer`, { round: 1, order: [3, 0, 4, 1, 2] });
+  assert.equal(typeof view.rounds[0].agreement, 'number', 'their ranking arrives right after hers');
+  view = await p.ok('POST', `${url}/answer`, { round: 2, text: 'Learning to cook.' });
+  assert.ok(view.rounds[1].theirs.text.length > 5, 'they wrote an honest answer');
+  view = await p.ok('POST', `${url}/answer`, { round: 3, picks: [0, 1, 0, 1, 0], guesses: [0, 1, 0, 1, 0] });
+  assert.equal(view.status, 'reveal');
+  view = await p.ok('POST', `${url}/reveal`, { choice: 'yes' });
+  assert.equal(view.status, 'open', 'they said yes too');
+  assert.ok(view.other.name, 'names unlock');
+
+  await p.ok('POST', `${url}/messages`, { body: 'Hi!' });
+  view = await p.ok('GET', url);
+  assert.equal(view.messages.length, 2, 'they reply once');
+
+  const x = (await p.ok('GET', '/experiences'))[0];
+  const t = new Date(Date.now() + 864e5); t.setUTCHours(12, 30, 0, 0); // 6 pm IST
+  await p.ok('POST', `${url}/meets`, { venue_id: x.venue_id, experience_id: x.id, starts_at: t.toISOString() });
+  view = await p.ok('GET', url);
+  assert.equal(view.meet.status, 'pledging', 'they accepted the plan');
+  assert.equal(view.meet.them.paid, true, 'and pledged');
+  await p.ok('POST', `/meets/${view.meet.id}/pay`);
+  view = await p.ok('GET', url);
+  assert.equal(view.meet.status, 'confirmed');
+  assert.equal(view.meet.them.checked_in, false, 'they wait for Priya to check in first');
+  await p.ok('POST', `/meets/${view.meet.id}/checkin`, { code: view.meet.demoCode });
+  await p.ok('POST', `/meets/${view.meet.id}/signal`, { signal: 'again' });
+  view = await p.ok('GET', url);
+  assert.equal(view.meet.status, 'settled');
+  assert.equal(view.meet.me.outcome, 'refunded');
+  assert.equal(view.meet.mutualAgain, true);
+});
+
+test('demo autopilot never plays for the evaluator accounts', async () => {
+  const r = client(SOLO_BASE); await r.login('rohan@vouch.demo');
+  await r.ok('GET', '/home');
+  await r.ok('GET', '/intros/1'); // Ananya × Rohan, waiting on Ananya's round 2
+  const a = client(SOLO_BASE); await a.login('ananya@vouch.demo');
+  const view = await a.ok('GET', '/intros/1');
+  assert.equal(view.status, 'rounds');
+  assert.equal(view.rounds.find((x) => x.round === 2).mine, null, "Ananya's turn was not taken for her");
 });
 
 test('shared demo accounts cannot be deleted in demo mode', async () => {

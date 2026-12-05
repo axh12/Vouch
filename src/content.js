@@ -40,6 +40,16 @@ const PROMPTS = [
   'What is a place in your city you would take a visiting friend to, and why?',
 ];
 
+// Demo-only answers for the background members who play along with evaluators (same order as PROMPTS).
+const PROMPT_REPLIES = [
+  ['That a slow morning is not a wasted morning.', 'That I actually like running, as long as nobody times me.'],
+  ['A stranger in the metro complimented my terrible handwriting.', 'Finding the exact filter coffee my grandmother used to make.'],
+  ['I can parallel park in one go. Ask me for a demo.', 'I make a genuinely good rasam without a recipe.'],
+  ['That asking "can you show me once?" saves everyone a week.', 'That nobody reads the long email, so lead with the ask.'],
+  ['Long breakfast, a bookshop, and a nap I don\'t apologise for.', 'Cycling before the city wakes up, then idli and a long call home.'],
+  ['The old lake at sunrise, because the city is quiet for exactly one hour.', 'A tiny darshini near my place: best vada, zero frills.'],
+];
+
 // Round 3 — "Read me": pick your side of five pairs, AND guess which side they picked.
 // After both submit you see how well you read each other.
 const PAIRS = [
@@ -71,4 +81,7 @@ function rankAgreement(a, b) {
 
 const CITIES = ['Bengaluru', 'Pune', 'Hyderabad', 'Chennai', 'Gurugram', 'Noida', 'Mumbai'];
 
-module.exports = { QUESTIONS, contentFor, alias, rankAgreement, CITIES };
+// A background member's round-2 answer for this intro's prompt (k picks between the two options).
+const promptReply = (seed, k) => { const opts = PROMPT_REPLIES[seed % PROMPTS.length]; return opts[k % opts.length]; };
+
+module.exports = { QUESTIONS, contentFor, alias, rankAgreement, promptReply, CITIES };

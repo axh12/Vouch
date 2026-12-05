@@ -213,6 +213,7 @@ on('DELETE', '/api/me', ({ user, res }) => {
 on('GET', '/api/home', ({ user }) => {
   need(user);
   const intros = all(`SELECT * FROM intros WHERE a_id=? OR b_id=? ORDER BY id DESC`, user.id, user.id)
+    .map((d) => (d.status === 'closed' ? d : L.autopilot(d, user.id)))
     .map((d) => L.introView(d, user))
     .map((v) => ({
       id: v.id, status: v.status, round: v.round, score: v.score, theirAlias: v.theirAlias,
@@ -248,7 +249,7 @@ on('POST', '/api/intros/request', ({ user }) => {
   return { matched: true, id };
 });
 
-on('GET', '/api/intros/:id', ({ user, params }) => L.introView(myIntro(need(user), params.id), user));
+on('GET', '/api/intros/:id', ({ user, params }) => L.introView(L.autopilot(myIntro(need(user), params.id), user.id), user));
 
 on('POST', '/api/intros/:id/answer', ({ user, params, body }) => {
   const d = myIntro(need(user), params.id);
@@ -269,25 +270,16 @@ on('POST', '/api/intros/:id/answer', ({ user, params, body }) => {
     if (!bits(body.guesses)) bad('Guess their side of each pair');
     ans = { picks: body.picks, guesses: body.guesses };
   }
-  run('INSERT INTO intro_answers (intro_id,user_id,round,answer) VALUES (?,?,?,?)', d.id, user.id, round, JSON.stringify(ans));
-  if (L.currentRound(d) === 4) run(`UPDATE intros SET status='reveal' WHERE id=?`, d.id);
-  return L.introView(one('SELECT * FROM intros WHERE id=?', d.id), user);
+  L.saveAnswer(d, user.id, round, ans);
+  return L.introView(L.autopilot(d, user.id), user);
 });
 
 on('POST', '/api/intros/:id/reveal', ({ user, params, body }) => {
   const d = myIntro(need(user), params.id);
   if (d.status !== 'reveal') bad('Not at the reveal step');
   const choice = body.choice === 'yes' ? 'yes' : body.choice === 'no' ? 'no' : bad('Choose yes or no');
-  tx(() => {
-    run('INSERT OR REPLACE INTO reveal_choices (intro_id,user_id,choice) VALUES (?,?,?)', d.id, user.id, choice);
-    const cs = all('SELECT * FROM reveal_choices WHERE intro_id=?', d.id);
-    // Blind pass: the intro simply ends as "not a match". Nobody learns who passed.
-    if (choice === 'no') run(`UPDATE intros SET status='closed', closed_reason='not_mutual' WHERE id=?`, d.id);
-    else if (cs.length === 2 && cs.every((c) => c.choice === 'yes')) {
-      run(`UPDATE intros SET status='open', revealed_at=datetime('now'), plan_deadline=? WHERE id=?`, L.addDays(L.PLAN_DAYS), d.id);
-    }
-  });
-  return L.introView(one('SELECT * FROM intros WHERE id=?', d.id), user);
+  L.chooseReveal(d, user.id, choice);
+  return L.introView(L.autopilot(d, user.id), user);
 });
 
 on('POST', '/api/intros/:id/messages', ({ user, params, body }) => {
@@ -357,16 +349,7 @@ on('POST', '/api/meets/:id/pay', ({ user, params }) => {
   if (m.status !== 'pledging') bad('Nothing to pay right now');
   const p = one('SELECT * FROM meet_parts WHERE meet_id=? AND user_id=?', m.id, user.id);
   if (p.paid) bad('Already pledged');
-  tx(() => {
-    // Production: Razorpay order + capture into an escrow/nodal account. Here: test-mode ledger entry.
-    run('UPDATE meet_parts SET paid=1 WHERE meet_id=? AND user_id=?', m.id, user.id);
-    run(`INSERT INTO ledger (user_id,kind,amount,platform,ref) VALUES (?,?,?,0,?)`, user.id, 'pledge_hold', -m.pledge, `meet:${m.id}`);
-    // Each person pays half of the experience (if any). It goes to the venue; Vouch keeps a commission.
-    const half = L.halfPrice(m);
-    if (half) run(`INSERT INTO ledger (user_id,kind,amount,platform,ref) VALUES (?,?,?,?,?)`, user.id, 'experience', -half, Math.round(half * L.EXPERIENCE_SHARE), `meet:${m.id}`);
-    const paid = one('SELECT COUNT(*) c FROM meet_parts WHERE meet_id=? AND paid=1', m.id).c;
-    if (paid === 2) run(`UPDATE meets SET status='confirmed' WHERE id=?`, m.id);
-  });
+  L.payPledge(m, user.id);
   return { ok: true };
 });
 
@@ -387,9 +370,7 @@ on('POST', '/api/meets/:id/signal', ({ user, params, body }) => {
   const p = one('SELECT * FROM meet_parts WHERE meet_id=? AND user_id=?', m.id, user.id);
   if (!p.checked_in) bad('Check in first');
   const s = body.signal === 'again' ? 'again' : body.signal === 'not' ? 'not' : bad('Choose one');
-  run('UPDATE meet_parts SET signal=? WHERE meet_id=? AND user_id=?', s, m.id, user.id);
-  const parts = all('SELECT * FROM meet_parts WHERE meet_id=?', m.id);
-  if (parts.every((x) => x.checked_in && x.signal)) L.settleMeet(m.id);
+  L.recordSignal(m, user.id, s);
   return { ok: true };
 });
 
