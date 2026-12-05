@@ -2,9 +2,9 @@
 
 **Say you'll come. Show up. Get vouched.**
 
-The dating app where turning up is what counts. Built for the eLitmus product assignment.
+The dating app where turning up is what counts.
 
-**Live demo:** https://YOUR-APP.onrender.com · **Product reasoning:** [PRODUCT.md](PRODUCT.md)
+**Live demo:** (https://vouch-54e2.onrender.com) · **Product reasoning:** [PRODUCT.md](PRODUCT.md)
 
 ![Tests](https://github.com/axh12/Vouch/actions/workflows/test.yml/badge.svg)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933)
