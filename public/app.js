@@ -61,7 +61,7 @@
     exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg>',
     me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2"/></svg>',
     admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-    logo: '<svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 2l3.4 2.6 4.2-.4 1.4 4 3.6 2.2-1 4.1 1.6 3.9-3.3 2.6-.6 4.2-4.2.6L16 30l-3.1-2.8-4.2.4-1.4-4-3.6-2.2 1-4.1L3.1 13.4l3.3-2.6.6-4.2 4.2-.6z" fill="#D9481F"/><path d="M10.5 16.2l3.6 3.6 7.4-7.6" fill="none" stroke="#FFF6EE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    logo: '<svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 2l3.4 2.6 4.2-.4 1.4 4 3.6 2.2-1 4.1 1.6 3.9-3.3 2.6-.6 4.2-4.2.6L16 30l-3.1-2.8-4.2.4-1.4-4-3.6-2.2 1-4.1L3.1 13.4l3.3-2.6.6-4.2 4.2-.6z" fill="#6D33C4"/><path d="M10.5 16.2l3.6 3.6 7.4-7.6" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     shield: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   };
 

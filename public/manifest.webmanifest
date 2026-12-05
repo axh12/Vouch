@@ -4,7 +4,7 @@
   "description": "Verified dating where showing up is what counts.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4EEE3",
-  "theme_color": "#F4EEE3",
+  "background_color": "#F1ECFA",
+  "theme_color": "#F1ECFA",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
