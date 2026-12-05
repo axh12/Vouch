@@ -37,7 +37,13 @@ before(async () => {
   }
   throw new Error('server did not start');
 });
-after(() => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(async () => {
+  // Wait for the server to exit before deleting: Windows won't remove a database file that is still open.
+  if (server.exitCode === null && server.signalCode === null) {
+    await new Promise((resolve) => { server.once('exit', resolve); server.kill(); });
+  }
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
 
 test('rejects wrong password and unverified sign-ups', async () => {
   const c = client();
