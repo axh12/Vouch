@@ -1,0 +1,10 @@
+{
+  "name": "Vouch",
+  "short_name": "Vouch",
+  "description": "Verified dating where showing up is what counts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4EEE3",
+  "theme_color": "#F4EEE3",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

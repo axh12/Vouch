@@ -1,0 +1,16 @@
+{
+  "name": "vouch",
+  "version": "1.0.0",
+  "description": "Vouch: verified, think-first dating for early-career professionals. Built for the eLitmus product assignment.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "reset": "rm -rf data && node server.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
