@@ -9,7 +9,7 @@ This document explains *why* Vouch is built the way it is. The brief asks for re
 
 ## 1. What I observed
 
-**Users are tired of the incumbent model.** Surveys of Indian users keep finding the same complaints: fake profiles, ghosting, and matches that never become meetings. A 2024 Juleo–YouGov survey found that most women on Indian dating and matrimony apps had run into fake profiles, and that two in three users had never met a match in person. Globally, swipe apps are losing paying users and racing toward in-person events.
+**Users are tired of the incumbent model.** Surveys of Indian users keep finding the same complaints: fake profiles, ghosting, and matches that never become meetings. The [Juleo–YouGov Indian Matchmaking 2024 report](https://theprint.in/ani-press-releases/2-out-of-3-users-of-dating-matrimony-apps-have-never-had-an-in-person-meeting-reveals-the-juleo-yougov-indian-matchmaking-2024-report/2253945) (1,000+ singles across eight major cities) found that 78% of women on dating and matrimony apps had run into fake profiles, and that two in three users had never met a match in person. Juleo runs a matchmaking app, so it has a stake in the result. Globally, swipe apps are losing paying users and racing toward in-person events.
 
 **Their business model rewards the problems.** Swipe apps sell more swipes, more visibility, "see who liked you". Revenue grows when you *stay on the app*, not when you leave it with a partner.
 
