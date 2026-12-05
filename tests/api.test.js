@@ -80,7 +80,7 @@ test('a stood-up person is paid the no-show pledge (seeded history)', async () =
 });
 
 async function partnerOf(introId, me) {
-  for (const name of ['aditya', 'nikhil', 'siddharth', 'farhan', 'rahul', 'vikram', 'sam', 'kavya', 'ishita', 'divya', 'zoya', 'tanvi']) {
+  for (const name of ['aditya', 'nikhil', 'siddharth', 'farhan', 'rahul', 'vikram', 'sam', 'kavya', 'ishita', 'divya', 'zoya', 'tanvi', 'kabir', 'arnav', 'naina', 'riya']) {
     if (name === me) continue;
     const c = client(); await c.login(`${name}@vouch.demo`);
     if ((await c.call('GET', `/intros/${introId}`)).status === 200) return c;
@@ -192,6 +192,24 @@ test('demo autopilot: an evaluator can finish a whole intro alone', async () => 
   assert.equal(view.meet.status, 'settled');
   assert.equal(view.meet.me.outcome, 'refunded');
   assert.equal(view.meet.mutualAgain, true);
+});
+
+test('every gender × interest combination finds someone, never an evaluator account', async () => {
+  const answers = { intent: 'Something serious', weekend: 'Bit of both', conflict: 'Talk it out right away', circle: 'A small circle', food: 'Eat anything', drinks: 'Socially' };
+  let n = 0;
+  for (const gender of ['M', 'F', 'NB']) {
+    for (const into of [['M'], ['F'], ['NB'], ['M', 'F', 'NB']]) {
+      const c = client(SOLO_BASE);
+      await c.ok('POST', '/signup', { email: `combo${n}@test.com`, password: 'secret1', name: 'Combo', elitmus_id: `EL2024${String(n++).padStart(4, '0')}`, consent: true });
+      await c.ok('POST', '/profile', { gender, interested_in: into, birth_year: 2000, city: 'Bengaluru', batch: 2022, answers });
+      const r = await c.ok('POST', '/intros/request');
+      assert.equal(r.matched, true, `${gender} interested in ${into.join('+')} should find someone`);
+      const intro = await c.ok('GET', `/intros/${r.id}`);
+      assert.equal(intro.rounds[0].theirs, null);
+      await c.ok('POST', `/intros/${r.id}/answer`, { round: 1, order: [0, 1, 2, 3, 4] });
+      assert.equal(typeof (await c.ok('GET', `/intros/${r.id}`)).rounds[0].agreement, 'number', `${gender}→${into.join('+')} was matched with someone who plays along, not a shared evaluator login`);
+    }
+  }
 });
 
 test('demo autopilot never plays for the evaluator accounts', async () => {

@@ -89,6 +89,11 @@ function seedIfEmpty() {
     ['Zoya', 'F', 'M', 2000, 2022, A(S, 'Bit of both', 'Talk it out right away', 'A small circle', 'Non-vegetarian', 'Socially')],
     ['Tanvi', 'F', 'M', 2001, 2023, A(S, 'Out exploring the city', 'Need some space first', 'A small circle', 'Eat anything', 'Neither')],
     ['Sam', 'NB', 'M,F,NB', 2000, 2022, A(O, 'Bit of both', 'Talk it out right away', 'A small circle', 'Vegan', 'Socially')],
+    // so every combination of who you are and who you're into finds someone
+    ['Kabir', 'M', 'M', 2000, 2022, A(S, 'Out exploring the city', 'Talk it out right away', 'A small circle', 'Eat anything', 'Socially')],
+    ['Arnav', 'M', 'M,NB', 1999, 2021, A(MAR, 'Cosy at home', 'Need some space first', 'One-on-one', 'Vegetarian', 'Neither')],
+    ['Naina', 'F', 'F', 2001, 2023, A(S, 'Bit of both', 'Talk it out right away', 'Big groups', 'Non-vegetarian', 'Socially')],
+    ['Riya', 'F', 'F,NB', 2000, 2022, A(O, 'Out exploring the city', 'Need some space first', 'A small circle', 'Eat anything', 'Neither')],
   ];
   let n = 200;
   for (const [name, g, ii, by, batch, a] of pool) {

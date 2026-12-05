@@ -72,7 +72,10 @@ function findMatch(user) {
     if (!interested(user, c) || !interested(c, user)) continue;
     if (one('SELECT 1 FROM intros WHERE (a_id=? AND b_id=?) OR (a_id=? AND b_id=?)', user.id, c.id, c.id, user.id)) continue;
     if (blocked(user.id, c.id)) continue;
-    if (activeCount(c.id) >= slotsFor(c.id).slots) continue;
+    // Shared evaluator logins are never handed to someone else: nobody plays for them, so the intro would stall.
+    if (DEMO && EVALUATOR_ACCOUNTS.has(String(c.email).toLowerCase())) continue;
+    // Background demo members play along, so they can hold any number of intros at once.
+    if (!isAutopilot(c) && activeCount(c.id) >= slotsFor(c.id).slots) continue;
     const s = compatibility(user, c);
     if (s < 0) continue;
     // Reliable people are slightly favoured: showing up is rewarded with better odds.

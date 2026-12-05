@@ -109,7 +109,7 @@ docs/screenshots/  images used in this README
 
 ## Tests
 
-`npm test` starts the real server on a throwaway database and checks: sign-up and login validation, identity hidden before reveal, earned-slot limits, no-show compensation, blind pass (the other person's choice is never sent), a full intro → rounds → reveal → experience meet → check-in → settlement, the same intro played solo against a background member, protection of the shared demo accounts, and account deletion.
+`npm test` starts the real server on a throwaway database and checks: sign-up and login validation, identity hidden before reveal, earned-slot limits, no-show compensation, blind pass (the other person's choice is never sent), a full intro → rounds → reveal → experience meet → check-in → settlement, the same intro played solo against a background member, every gender × interest combination finding a match, protection of the shared demo accounts, and account deletion.
 
 ## Security notes
 
