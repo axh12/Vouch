@@ -200,7 +200,7 @@
         h('div', { class: 'demo-list' }, DEMO.map(([email, name, what]) =>
           h('button', { class: 'demo-item', onclick: (e) => busy(e.currentTarget, () => login(email, 'vouch123')) },
             h('div', null, h('b', null, name), h('div', { class: 'tiny muted' }, what)), h('span', { class: 'tiny muted' }, '→')))),
-        h('p', { class: 'tiny muted' }, 'Tip: open Ananya and Karthik in two different browsers (or one in a private window) to play both sides of an intro.')),
+        h('p', { class: 'tiny muted' }, 'Tip: open Ananya and Karthik in two different browsers (or one in a private window) to play both sides of an intro. If someone has already used up the story, log in as Admin and tap Reset demo data.')),
       h('p', { class: 'tiny muted center', style: 'margin:22px 0' }, 'Vouch is a product prototype. Payments run in test mode; no real money moves.'),
     );
   }
@@ -681,7 +681,9 @@
       const data = await api('GET', '/me/export');
       const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'vouch-my-data.json' }); a.click();
     });
-    const del = h('button', { class: 'btn danger block', onclick: () => modal((close) => {
+    const del = h('button', { class: 'btn danger block', onclick: () => ME.demo_account
+      ? toast("Demo accounts can't be deleted. Sign up to try this.", true)
+      : modal((close) => {
       const yes = h('button', { class: 'btn danger block' }, 'Delete everything');
       yes.onclick = () => busy(yes, async () => { await api('DELETE', '/me'); ME = null; close(); go('#/'); toast('Your account and data are deleted.'); });
       return [h('h3', null, 'Delete your Vouch account?'), h('p', { class: 'small' }, 'Your profile, answers, messages and photo are erased now. Your eLitmus test account is not affected. Payment records are kept anonymised, as tax law requires.'), yes, h('button', { class: 'btn soft block', onclick: close }, 'Cancel')];

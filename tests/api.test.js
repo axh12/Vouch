@@ -150,6 +150,14 @@ test('full lifecycle: match → rank / answer / read → reveal → experience m
   assert.equal((await p.ok('GET', '/home')).slots.slots, 2, 'first vouched meet earns a second slot');
 });
 
+test('shared demo accounts cannot be deleted in demo mode', async () => {
+  const c = client();
+  await c.login('karthik@vouch.demo');
+  assert.equal((await c.ok('GET', '/me')).demo_account, true);
+  assert.equal((await c.call('DELETE', '/me')).status, 403);
+  assert.equal((await client().call('POST', '/login', { email: 'karthik@vouch.demo', password: 'vouch123' })).status, 200, 'still able to log in');
+});
+
 test('account deletion removes the user', async () => {
   const c = client();
   await c.ok('POST', '/signup', { email: 'del@test.com', password: 'secret1', name: 'Del', elitmus_id: 'EL20239876', consent: true });

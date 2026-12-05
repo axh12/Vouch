@@ -43,6 +43,8 @@ function currentUser(req) {
   return one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', m[1]) || null;
 }
 const need = (u) => { if (!u) throw new HttpError(401, 'Please log in'); return u; };
+// The shared evaluator accounts stay deletable only outside demo mode, so one evaluator can't remove them for the next.
+const isDemoAccount = (u) => L.DEMO && /@vouch\.demo$/i.test(u.email);
 
 const attempts = new Map(); // naive login rate-limit per IP
 const LOGIN_LIMIT = Number(process.env.LOGIN_LIMIT) || 20; // attempts per 5 minutes
@@ -70,7 +72,7 @@ function meDto(u) {
     id: u.id, email: u.email, name: u.name, elitmus_id: u.elitmus_id, gender: u.gender,
     interested_in: (u.interested_in || '').split(',').filter(Boolean), birth_year: u.birth_year, city: u.city,
     batch: u.batch, company: u.company, bio: u.bio, photo: u.photo, hue: u.hue, answers: L.parse(u.answers, {}),
-    onboarded: !!u.onboarded, work_verified: !!u.work_verified, paused: !!u.paused, is_admin: !!u.is_admin,
+    onboarded: !!u.onboarded, work_verified: !!u.work_verified, paused: !!u.paused, is_admin: !!u.is_admin, demo_account: isDemoAccount(u),
     reliability: L.reliability(u.id),
   };
 }
@@ -198,6 +200,7 @@ on('GET', '/api/me/export', ({ user }) => {
 });
 on('DELETE', '/api/me', ({ user, res }) => {
   need(user);
+  if (isDemoAccount(user)) throw new HttpError(403, "Demo accounts can't be deleted, so the next evaluator still has them. Sign up with your own eLitmus ID to try deleting an account.");
   tx(() => {
     run('DELETE FROM blocks WHERE blocker_id=? OR blocked_id=?', user.id, user.id);
     run('UPDATE ledger SET user_id=NULL WHERE user_id=?', user.id); // keep anonymised financial records (tax law)
