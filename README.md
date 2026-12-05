@@ -4,7 +4,7 @@
 
 The dating app where turning up is what counts.
 
-**Live demo:** (https://vouch-54e2.onrender.com) · **Product reasoning:** [PRODUCT.md](PRODUCT.md)
+**Live demo:** [vouch-54e2.onrender.com](https://vouch-54e2.onrender.com) · **Product reasoning:** [PRODUCT.md](PRODUCT.md)
 
 ![Tests](https://github.com/axh12/Vouch/actions/workflows/test.yml/badge.svg)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933)
