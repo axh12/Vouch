@@ -85,6 +85,19 @@ You can also sign up with any eLitmus ID in the test format `EL` + 8 digits (e.g
 
 In demo mode the background members you get matched with **play along**, so one person can try a whole intro alone: they answer each round, say yes at the reveal, reply once in chat, accept and pledge for the meet you plan, and check in and give feedback after you do. They never act for the evaluator accounts above or for real sign-ups. `DEMO_AUTOPILOT=false` turns this off. The shared demo accounts also can't be deleted in demo mode, so the next evaluator still has them.
 
+## What's simulated in this prototype
+
+The product logic is real: matching, the three rounds, blind pass, earned slots, pledges and settlement all run as they would in production. These parts stand in for systems a launch would need:
+
+| Part | In this demo | For a real launch |
+|---|---|---|
+| eLitmus verification | Any ID in the format `EL` + 8 digits is accepted. | Sign-in with eLitmus, or a check against eLitmus records, so only real test-takers can join. |
+| Payments (₹149 pledge, experiences) | Test-mode ledger entries; no money moves. | Razorpay, with pledges held in an escrow or nodal account and refunded or paid out at settlement. |
+| Venue check-in | Each venue has one fixed code, shown on screen, and check-in works at any time. | A code that changes daily (or a QR at the counter). The window of 2 hours before to 4 hours after the meet is already built and switches on with `DEMO_MODE=false`. |
+| Work-email badge | The one-time code is shown on screen. | Sending the code by email (not built yet). |
+| Other members | Background members play along so one person can finish an intro. | Real people; off with `DEMO_MODE=false`. |
+| Hosting | One free Render server with SQLite on a temporary disk, so the demo starts fresh on each deploy. | A persistent disk or managed database, with backups. |
+
 ## Deploy free on Render
 
 1. Push this folder to a GitHub repository.
